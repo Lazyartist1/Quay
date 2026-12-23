@@ -22,6 +22,20 @@ export const submitRefundSchema = z.object({
 });
 export type SubmitRefundBody = z.infer<typeof submitRefundSchema>;
 
+/** Longest window the schema accepts, so the input is bounded. The contract's
+ *  own bounds are checked by `validateLinkProtection`, which knows them. */
+const MAX_PROTECTION_WINDOW_SECS = 90 * 24 * 60 * 60;
+
+/** The shape of a link's protection option (1.18). Shape only: whether the
+ *  windows fit quay-protect's bounds is `validateLinkProtection`'s job. */
+export const linkProtectionSchema = z
+  .object({
+    acceptSecs: z.number().int().positive().max(MAX_PROTECTION_WINDOW_SECS),
+    releaseSecs: z.number().int().positive().max(MAX_PROTECTION_WINDOW_SECS),
+  })
+  .strict();
+export type LinkProtectionBody = z.infer<typeof linkProtectionSchema>;
+
 export const createLinkSchema = z.object({
   title: z.string().trim().min(1).max(120),
   amount: z
@@ -33,6 +47,8 @@ export const createLinkSchema = z.object({
   expiresInMinutes: z.number().int().positive().max(60 * 24 * 30).optional(),
   /** Internal flag set by the demo seed script. */
   isDemo: z.boolean().optional(),
+  /** Pay through quay-protect (1.18). Off unless given; no default. */
+  protection: linkProtectionSchema.optional(),
 });
 export type CreateLinkBody = z.infer<typeof createLinkSchema>;
 

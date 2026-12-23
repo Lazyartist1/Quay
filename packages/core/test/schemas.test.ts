@@ -3,6 +3,7 @@ import {
   assetCodeSchema,
   submitPaymentSchema,
   createLinkSchema,
+  linkProtectionSchema,
   registerWebhookSchema,
   listWebhookDeliveriesQuerySchema,
   cashOutSchema,
@@ -110,6 +111,50 @@ describe("createLinkSchema", () => {
 
     expect(createLinkSchema.safeParse({ title: "t", amount: "1", isDemo: true }).success).toBe(true);
     expect(createLinkSchema.safeParse({ title: "t", amount: "1", isDemo: "true" }).success).toBe(false);
+  });
+
+  it("parses a link without protection to exactly the object it did before 1.18", () => {
+    const parsed = createLinkSchema.parse({ title: "t", amount: "1", expiresInMinutes: 60 });
+    expect(parsed).toStrictEqual({ title: "t", amount: "1", assetCode: "USDC", expiresInMinutes: 60 });
+    expect("protection" in parsed).toBe(false);
+  });
+
+  it("accepts a protection option and passes it through unchanged", () => {
+    const protection = { acceptSecs: 86_400, releaseSecs: 604_800 };
+    const parsed = createLinkSchema.parse({ title: "t", amount: "1", protection });
+    expect(parsed.protection).toStrictEqual(protection);
+  });
+});
+
+// ── linkProtectionSchema ─────────────────────────────────────────────────────
+
+describe("linkProtectionSchema", () => {
+  const NINETY_DAYS = 90 * 24 * 60 * 60;
+  const ok = { acceptSecs: 3600, releaseSecs: 3600 };
+
+  it.each([
+    ["zero", 0],
+    ["negative", -1],
+    ["fractional", 1.5],
+    ["over 90 days", NINETY_DAYS + 1],
+    ["a string", "3600"],
+  ])("refuses a %s window, for either field", (_label, value) => {
+    expect(linkProtectionSchema.safeParse({ ...ok, acceptSecs: value }).success).toBe(false);
+    expect(linkProtectionSchema.safeParse({ ...ok, releaseSecs: value }).success).toBe(false);
+  });
+
+  it("accepts 1 second and exactly 90 days", () => {
+    expect(linkProtectionSchema.safeParse({ acceptSecs: 1, releaseSecs: NINETY_DAYS }).success).toBe(true);
+  });
+
+  it("refuses an extra key and a missing one", () => {
+    expect(linkProtectionSchema.safeParse({ ...ok, asset: "XLM" }).success).toBe(false);
+    expect(linkProtectionSchema.safeParse({ acceptSecs: 3600 }).success).toBe(false);
+  });
+
+  it("fails createLinkSchema when the protection option is malformed", () => {
+    const body = { title: "t", amount: "1", protection: { acceptSecs: 0, releaseSecs: 3600 } };
+    expect(createLinkSchema.safeParse(body).success).toBe(false);
   });
 });
 
