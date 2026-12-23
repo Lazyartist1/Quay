@@ -1,3 +1,4 @@
+import type { LinkProtection } from "../domain/link-protection";
 import type { AssetRef, PaymentLink } from "../domain/payment-link";
 import type { Refund, RefundStatus } from "../domain/refund";
 import type { NormalizedPayment } from "../matching/match-payment";
@@ -806,6 +807,8 @@ export interface CreateLinkInput {
   expiresAt: number | null;
   /** When true this row was created by the demo seed script. */
   isDemo?: boolean;
+  /** Pay through quay-protect (1.18). Absent or `null` is a plain link. */
+  protection?: LinkProtection | null;
 }
 
 /** One incoming payment recorded against a link — the authoritative ledger

@@ -34,6 +34,7 @@ const APP_RUNTIME_EXPORTS = [
   "toStroops",
   "txMaxTime",
   "updateInvoiceSchema",
+  "validateLinkProtection",
   "validateSep9Value",
 ] as const;
 
@@ -84,7 +85,6 @@ const PROTECTED_PAYMENT_EXPORTS = [
   "applyProtectEvent",
   "reduceProtectEvents",
   "protectedOrderId",
-  "validateLinkProtection",
   "buildSellerRecord",
   "sellerRecordLines",
   "deadlineView",
